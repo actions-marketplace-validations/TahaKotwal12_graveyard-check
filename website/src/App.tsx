@@ -14,6 +14,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Checker } from './components/Checker';
 import { GithubIcon } from './components/GithubIcon';
 import { Reveal } from './components/Reveal';
 import { CodeBlock, Terminal } from './components/Terminal';
@@ -21,6 +22,7 @@ import { CodeBlock, Terminal } from './components/Terminal';
 const GITHUB_URL = 'https://github.com/TahaKotwal12/graveyard-check';
 
 const NAV_LINKS = [
+  { href: '#try', label: 'Try it' },
   { href: '#features', label: 'Features' },
   { href: '#ecosystems', label: 'Ecosystems' },
   { href: '#verdicts', label: 'How it works' },
@@ -76,7 +78,7 @@ const FEATURES = [
   {
     icon: Boxes,
     title: 'npm + PyPI in one CLI',
-    body: 'New in v0.2.0 — scan package-lock.json or requirements.txt with the same command. PyPI\u2019s "Development Status :: 7 - Inactive" classifier is treated with the same weight as npm\u2019s deprecated flag.',
+    body: 'Scan package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, uv.lock, or poetry.lock with the same command. PyPI\u2019s "Development Status :: 7 - Inactive" classifier is treated with the same weight as npm\u2019s deprecated flag.',
   },
   {
     icon: ShieldCheck,
@@ -118,18 +120,19 @@ const FEATURES = [
 const ECOSYSTEMS = [
   {
     name: 'npm',
-    input: 'package-lock.json v2/v3',
+    input: 'package-lock.json · pnpm-lock.yaml · yarn.lock',
     status: 'Supported',
     live: true,
-    detail: 'Direct and transitive dependencies, dev-dependency awareness, npm deprecation flags.',
+    detail:
+      'npm v2/v3, pnpm v6/v9, and Yarn classic + Berry lockfiles. Direct and transitive dependencies, dev-dependency awareness, npm deprecation flags.',
   },
   {
     name: 'PyPI',
-    input: 'requirements.txt',
-    status: 'New in v0.2.0',
+    input: 'requirements.txt · uv.lock · poetry.lock',
+    status: 'New in v0.4.0',
     live: true,
     detail:
-      'Pins, ranges, extras, environment markers, and recursive -r includes. Inactive classifier detected as an explicit deprecation signal.',
+      'requirements.txt, uv, and Poetry (1.x + 2.x) lockfiles. Inactive classifier detected as an explicit deprecation signal.',
   },
   {
     name: 'Go modules',
@@ -213,7 +216,7 @@ const FAQS = [
   },
   {
     q: 'Does it support Python?',
-    a: 'Yes, since v0.2.0. Scans parse requirements.txt (pins, ranges, extras, environment markers, recursive -r includes) and check dependencies against PyPI. poetry.lock and Pipfile.lock are detected but not parsed yet — you get a clear error instead of a misparse. Use --ecosystem pypi when a project also has a package-lock.json.',
+    a: 'Yes. Scans parse requirements.txt, uv.lock (new in v0.4.0), and poetry.lock (Poetry 1.x and 2.x, also new in v0.4.0), checking dependencies against PyPI. Pipfile.lock is detected but not parsed yet — you get a clear error instead of a misparse. Use --ecosystem pypi when a project also has a JS lockfile.',
   },
   {
     q: 'What about false positives?',
@@ -221,7 +224,7 @@ const FAQS = [
   },
   {
     q: 'Do you support pnpm or yarn lockfiles?',
-    a: 'Not yet — npm package-lock.json (v2/v3) today, pnpm and yarn next. Meanwhile, generate an npm lockfile just for the scan: npm install --package-lock-only --ignore-scripts.',
+    a: 'Yes, since v0.3.0 — pnpm-lock.yaml (format v6 and v9) and yarn.lock (both classic v1 and Berry). One nuance: yarn lockfiles carry no dev/prod info, so dev classification for transitive dependencies comes from package.json and is best-effort. bun.lock is next.',
   },
   {
     q: 'Why do I need a GITHUB_TOKEN?',
@@ -272,7 +275,7 @@ export default function App() {
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-24 text-center">
           <Reveal>
             <p className="mx-auto mb-6 w-fit rounded-full border border-orange-400/30 bg-orange-400/10 px-4 py-1.5 font-mono text-xs text-orange-300">
-              v0.2.0 · open source · MIT licensed · npm + PyPI
+              v0.4.0 · open source · MIT licensed · npm + pnpm + yarn + PyPI + uv + Poetry
             </p>
           </Reveal>
           <Reveal delay={100}>
@@ -332,6 +335,20 @@ export default function App() {
         </div>
       </section>
 
+      {/* Try it in the browser */}
+      <section id="try" className="py-24">
+        <div className="mx-auto max-w-6xl px-4">
+          <SectionHeading
+            eyebrow="Try it now"
+            title="Check any package — right here, no install"
+            sub="Type an npm or PyPI package name. The verdict, evidence, and verified successors come straight from the live registries and the real dataset."
+          />
+          <Reveal>
+            <Checker />
+          </Reveal>
+        </div>
+      </section>
+
       {/* Features */}
       <section id="features" className="border-t border-white/5 bg-navy-900/40 py-24">
         <div className="mx-auto max-w-6xl px-4">
@@ -360,7 +377,7 @@ export default function App() {
           <SectionHeading
             eyebrow="Ecosystems"
             title="Two ecosystems today. More on the roadmap."
-            sub="v0.2.0 adds full PyPI support alongside npm — same detector, same evidence bar, same successor dataset."
+            sub="v0.4.0 completes the Python story with uv and Poetry lockfiles — same detector, same evidence bar, same successor dataset."
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {ECOSYSTEMS.map((eco, i) => (
@@ -412,7 +429,7 @@ export default function App() {
           </Reveal>
           <Reveal delay={280}>
             <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-slate-500">
-              Projects with both a <code className="text-orange-300">package-lock.json</code> and a{' '}
+              Projects with both a JS lockfile and a{' '}
               <code className="text-orange-300">requirements.txt</code> scan npm by default — run
               again with <code className="text-orange-300">--ecosystem pypi</code> for Python.
             </p>
@@ -477,10 +494,16 @@ export default function App() {
                 graveyard-check scan
               </h3>
               <p className="mb-4 text-sm text-slate-400">
-                Parses <code className="text-orange-300">package-lock.json</code> or{' '}
-                <code className="text-orange-300">requirements.txt</code>, checks every dependency
+                Parses <code className="text-orange-300">package-lock.json</code>,{' '}
+                <code className="text-orange-300">pnpm-lock.yaml</code>,{' '}
+                <code className="text-orange-300">yarn.lock</code>,{' '}
+                <code className="text-orange-300">requirements.txt</code>,{' '}
+                <code className="text-orange-300">uv.lock</code>, or{' '}
+                <code className="text-orange-300">poetry.lock</code>, checks every dependency
                 against its registry and GitHub, and prints flagged packages with successor
-                recommendations.
+                recommendations. Known findings can be acknowledged in a{' '}
+                <code className="text-orange-300">.graveyardrc</code> ignore list so CI stays green
+                while you migrate.
               </p>
               <CodeBlock title="flags">
                 {'--json               structured output for CI/scripting\n'}
@@ -723,7 +746,7 @@ export default function App() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-sm text-slate-500 sm:flex-row">
           <div className="flex items-center gap-2">
             <LifeBuoy className="h-4 w-4 text-orange-400" />
-            <span>Graveyard Check v0.2.0 — MIT licensed open source</span>
+            <span>Graveyard Check v0.4.0 — MIT licensed open source</span>
           </div>
           <div className="flex items-center gap-6">
             <a href={GITHUB_URL} className="nav-link transition hover:text-white">
